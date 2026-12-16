@@ -1,6 +1,7 @@
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { SettingsContextProvider } from "./SettingsContext";
 import { TrackingContextProvider, useTrackingActions, useTrackingContext } from "./TrackingContext";
 
 const Consumer: React.FC = () => {
@@ -76,6 +77,72 @@ describe("TrackingContextProvider", () => {
     const stored = JSON.parse(localStorage.getItem(keys[0])!);
     expect(stored.start).toBe(stored.end);
     expect(stored.start).toBe(new Date(2026, 0, 5, 9, 1, 0).getTime());
+  });
+
+  describe("days off", () => {
+    const weekdaysExcept = (excluded: Date) => [0, 1, 2, 3, 4, 5, 6].filter((day) => day !== excluded.getDay());
+    const trackingKeys = () => Object.keys(localStorage).filter((key) => key.startsWith("tracking_"));
+
+    const renderWithWorkingDays = (workingDays: number[]) => {
+      localStorage.setItem("configuration", JSON.stringify({ dailyWork: 8, dailyPause: 0, workingDays }));
+      return render(
+        <SettingsContextProvider>
+          <TrackingContextProvider>
+            <Consumer />
+          </TrackingContextProvider>
+        </SettingsContextProvider>,
+      );
+    };
+
+    it("does not record a tracking while the tab is open on a day off", async () => {
+      vi.useFakeTimers();
+      const dayOff = new Date(2026, 0, 3, 10, 0, 0);
+      vi.setSystemTime(dayOff);
+
+      renderWithWorkingDays(weekdaysExcept(dayOff));
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60 * 1000);
+      });
+
+      expect(trackingKeys()).toHaveLength(0);
+    });
+
+    it("stops recording once the clock rolls over from a working day into a day off", async () => {
+      vi.useFakeTimers();
+      const beforeMidnight = new Date(2026, 0, 2, 23, 59, 58);
+      const afterMidnight = new Date(2026, 0, 3, 0, 0, 2);
+      vi.setSystemTime(beforeMidnight);
+
+      renderWithWorkingDays(weekdaysExcept(afterMidnight));
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(afterMidnight.getTime() - beforeMidnight.getTime());
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+      });
+
+      const keys = trackingKeys();
+      expect(keys).toEqual(["tracking_2026-01-02"]);
+      expect(JSON.parse(localStorage.getItem(keys[0])!).end).toBeLessThan(afterMidnight.getTime());
+    });
+
+    it("keeps recording on a working day", async () => {
+      vi.useFakeTimers();
+      const workingDay = new Date(2026, 0, 5, 9, 0, 0);
+      vi.setSystemTime(workingDay);
+
+      renderWithWorkingDays([workingDay.getDay()]);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60 * 1000);
+      });
+
+      const keys = trackingKeys();
+      expect(keys).toEqual(["tracking_2026-01-05"]);
+      expect(JSON.parse(localStorage.getItem(keys[0])!).end).toBe(new Date(2026, 0, 5, 9, 1, 0).getTime());
+    });
   });
 
   it("setCustomStart() updates only the start time", () => {

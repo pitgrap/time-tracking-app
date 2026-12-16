@@ -6,6 +6,7 @@
 - Updated `semver` 7.8.5 → 7.8.6 and 6.3.1 → 6.3.2 (GHSA-rfgr-cjwv-66j6)
 - Updated `minimatch` 10.2.6 → 11.0.13 via `eslint` 10.17.0 and `typescript-eslint` 8.76.0 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4)
 - Updated all dependencies to latest minor/patch versions
+- Fixed: tracking kept running and was saved to the history on days off (e.g. with a tab left open over the weekend)
 
 # 0.14.1
 

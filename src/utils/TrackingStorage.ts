@@ -7,6 +7,7 @@ const storageKeyPrefix = "tracking_";
 // custom hook
 export const useTrackingStorage = (
   fallbackState: DailyTracking,
+  persist = true,
 ): [DailyTracking, Dispatch<SetStateAction<DailyTracking>>] => {
   const storageKey = getTodayStorageKey();
 
@@ -17,8 +18,10 @@ export const useTrackingStorage = (
   });
 
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(value));
-  }, [value, storageKey]);
+    if (persist) {
+      localStorage.setItem(storageKey, JSON.stringify(value));
+    }
+  }, [value, storageKey, persist]);
 
   return [value, setValue];
 };
