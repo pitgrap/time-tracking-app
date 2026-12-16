@@ -2,6 +2,7 @@
 
 # Unreleased
 
+- Added: `CONTRIBUTING.md` and `AGENTS.md`, refreshed `README.md` and Copilot instructions
 - Updated `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f)
 - Updated `semver` 7.8.5 → 7.8.6 and 6.3.1 → 6.3.2 (GHSA-rfgr-cjwv-66j6)
 - Updated `minimatch` 10.2.6 → 11.0.13 via `eslint` 10.17.0 and `typescript-eslint` 8.76.0 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4)

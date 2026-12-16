@@ -1,0 +1,48 @@
+# Contributing
+
+## Requirements
+
+- Node.js 24 or 26
+- pnpm 11 (the exact version is pinned in the `packageManager` field of `package.json`; Corepack picks it up automatically)
+
+## Setup
+
+```
+pnpm install
+pnpm start
+```
+
+## Checks
+
+CI (`.github/workflows/build.yml`) runs these on every PR and push to `main`. Run them locally before opening a PR:
+
+```
+pnpm build   # type check + production build
+pnpm test    # Vitest, tests live next to the code as *.test.ts(x)
+pnpm lint    # ESLint incl. Prettier (line width from .editorconfig)
+```
+
+## Making changes
+
+1. Branch off `main`, using a prefix that matches the change, e.g. `fix/...`, `docs/...`, `chore/...`.
+2. Keep one logical change per commit.
+3. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and PR titles, e.g. `fix: stop recording tracking on days off` or `chore(deps): update semver 7.8.5 → 7.8.6 (GHSA-rfgr-cjwv-66j6)`.
+4. Add or update tests for new logic and bug fixes.
+5. All user-facing text goes through i18n: add keys to both `src/i18n/en.json` and `src/i18n/de.json`.
+6. Add a line to the `# Unreleased` section at the top of `CHANGELOG.md` for every user-facing change and dependency update (`Fixed:`, `Added:`, `Improved:`, `Updated ...`). Create the section if it doesn't exist.
+7. Update `README.md` if setup or features change.
+8. Open a PR against `main`. PRs are merged with a merge commit.
+
+## Dependencies
+
+- Dependabot opens weekly PRs for GitHub Actions (`.github/dependabot.yml`).
+- Update npm dependencies with `pnpm update -r && pnpm dedupe`, and check `pnpm audit`. Fix known CVEs with the smallest possible change (update the package or its parent first, add an override only as a last resort).
+
+## Releasing
+
+Merging to `main` deploys the app to GitHub Pages automatically (`.github/workflows/deploy.yml`). Creating a release is a manual step:
+
+1. In a PR, bump `version` in `package.json` and rename `# Unreleased` in `CHANGELOG.md` to the new version. Use the commit message `chore(release): bump version to X.Y.Z and update changelog`.
+2. After the PR is merged, create a GitHub release on `main`. The tag is the plain version without a `v` prefix (e.g. `0.14.1`); generate the release notes automatically.
+
+The version shown in the app footer links to the release with that tag, so create the release soon after deploying.
