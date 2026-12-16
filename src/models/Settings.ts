@@ -19,6 +19,9 @@ export const DEFAULT_SETTINGS: Readonly<Required<Settings>> = Object.freeze({
   workingDays: Object.freeze([0, 1, 2, 3, 4, 5, 6]) as number[],
 });
 
+export const isWorkingDay = (settings: Settings | undefined, date: Date): boolean =>
+  (settings?.workingDays ?? DEFAULT_SETTINGS.workingDays).includes(date.getDay());
+
 export interface SettingsContext {
   settings?: Settings;
   updateSettings?: (settings: Settings) => void;

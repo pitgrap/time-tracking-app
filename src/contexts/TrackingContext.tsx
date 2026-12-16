@@ -1,6 +1,8 @@
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Props } from "../models/App";
 import { DailyTracking } from "../models/DailyTracking";
+import { DEFAULT_SETTINGS, isWorkingDay } from "../models/Settings";
+import { useSettingsContext } from "./SettingsContext";
 import { advanceTracking, useTrackingStorage } from "../utils/TrackingStorage";
 
 export interface TrackingContext {
@@ -51,16 +53,23 @@ export const TrackingContextProvider: React.FC<Props> = ({ children }) => {
     end: now.getTime(),
   };
 
-  const [tracking, setTracking] = useTrackingStorage(initTracking);
+  const { settings } = useSettingsContext();
+  const workingDays = settings?.workingDays ?? DEFAULT_SETTINGS.workingDays;
+
+  // days off are neither advanced nor persisted, otherwise an open tab would
+  // record a (growing) tracking entry for a day that is shown as free
+  const [tracking, setTracking] = useTrackingStorage(initTracking, isWorkingDay(settings, now));
 
   useEffect(() => {
     const intervalId = setInterval(() => {
       const current = new Date();
       setNow(current);
-      setTracking((previous) => advanceTracking(previous, current));
+      if (workingDays.includes(current.getDay())) {
+        setTracking((previous) => advanceTracking(previous, current));
+      }
     }, 1000);
     return () => clearInterval(intervalId);
-  }, [setTracking]);
+  }, [setTracking, workingDays]);
 
   const resetToday = useCallback(() => {
     const current = new Date();
