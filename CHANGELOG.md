@@ -1,5 +1,9 @@
 # Changelog
 
+# Unreleased
+
+- Updated `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f)
+
 # 0.14.1
 
 - Fixed: settings changes (daily work hours/pause) weren't reflected in the UI until a reload
