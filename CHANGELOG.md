@@ -1,6 +1,6 @@
 # Changelog
 
-# Unreleased
+# 0.15.0
 
 - Added: `CONTRIBUTING.md` and `AGENTS.md`, refreshed `README.md` and Copilot instructions
 - Updated `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f)
