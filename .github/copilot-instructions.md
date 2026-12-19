@@ -19,10 +19,10 @@ This file provides guidelines and instructions for using GitHub Copilot and simi
 - **Build:** `pnpm build` (TypeScript build and Vite production build)
 - **Test:** `pnpm test` (Vitest, used in CI), `pnpm test:watch`
 - **Lint:** `pnpm lint` (checks lint issues, used in CI), `pnpm lint --fix` (fixes lint issues)
-- **Deploy:** `pnpm run deploy` (builds and deploys to GitHub Pages)
+- **Release/Deploy:** only via the manual `Release` workflow (bumps version, tags, creates the GitHub release and deploys to GitHub Pages)
 
 ## CI/CD
-- All code must pass the GitHub Actions workflows in `.github/workflows/` (see `build.yml` and `deploy.yml`).
+- All code must pass the GitHub Actions workflows in `.github/workflows/` (`build.yml` runs on PRs and `main`, `release.yml` is the manual release and deploy).
 - The CI uses Node.js v24 and the pnpm version from the `packageManager` field.
 - Linting is enforced in CI (`pnpm lint`).
 
