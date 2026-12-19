@@ -57,6 +57,12 @@ If a run fails, the jobs show where: before `prepare` nothing has changed, so ju
 or the deploy fails after `prepare` succeeded (the release commit is already on `main`), use "Re-run failed jobs"; do not
 start a new release. `publish` skips an existing release, and the app is built from the release commit.
 
+### Deploying without a release
+
+To re-deploy a release or roll back to an older one, run the `Deploy` workflow (`.github/workflows/deploy.yml`) from `main`
+(Actions → Deploy → Run workflow, or `gh workflow run deploy.yml -f tag=0.15.0`). Without a tag it deploys the latest
+release. Only release tags can be deployed.
+
 ### One-time setup
 
 - `main` is protected (PR and the `build` check are required), so the workflow pushes with a token of the GitHub App
@@ -64,7 +70,8 @@ start a new release. `publish` skips an existing release, and the app is built f
 - The App credentials (variable `RELEASE_APP_ID`, secret `RELEASE_APP_PRIVATE_KEY`) live in the environment `release`
   (Settings → Environments), which only allows deployments from `main`. Don't store them as repository secrets, because
   every branch workflow could read those.
-- GitHub Pages must use the source "GitHub Actions" (Settings → Pages). Switch it right before the first release, because
-  the old `gh-pages` branch is no longer served after that and the new site only exists after a release.
-- A tag ruleset (`*`, restrict creation/update/deletion, bypass for the App and admins) keeps release tags from being
-  moved.
+- GitHub Pages must use the source "GitHub Actions" (Settings → Pages). The old `gh-pages` branch is no longer served after
+  the switch, so run the `Deploy` workflow right after it to publish the site again.
+- Rulesets (Settings → Rules): one for `main` (PR and the `build` check required, no force-push or deletion, bypass for
+  the App and repository admins) and one for tags (no update or deletion, so release tags can't be moved; bypass for
+  repository admins).
