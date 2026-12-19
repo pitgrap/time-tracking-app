@@ -2,8 +2,8 @@ name: Release
 
 # Manual release: bumps the version, renames "# Unreleased" in CHANGELOG.md, commits to main,
 # creates the tag and GitHub release and deploys the app to GitHub Pages.
-# Needs the GitHub App "pitgrap-release-bot" (repo variable RELEASE_APP_ID, secret RELEASE_APP_PRIVATE_KEY),
-# which is allowed to bypass the branch rules of main.
+# Needs the GitHub App "pitgrap-release-bot" (variable RELEASE_APP_ID and secret RELEASE_APP_PRIVATE_KEY in the
+# environment "release", restricted to the branch main). The app is allowed to bypass the branch rules of main.
 
 on:
   workflow_dispatch:
@@ -25,30 +25,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify:
-    if: github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/build.yml
-
-  release:
-    needs: verify
+  # Fails fast (before the build) if the release can't work.
+  preflight:
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    env:
-      BUMP: ${{ inputs.bump }}
+    timeout-minutes: 5
 
     steps:
-      - name: Create app token
-        id: app-token
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - name: Require main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases can only be run from main (was: $GITHUB_REF)"
+            exit 1
+          fi
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
+
+      - name: Check that the changelog has unreleased changes
+        run: node .github/scripts/update-changelog.mjs --check
+
+  verify:
+    needs: preflight
+    uses: ./.github/workflows/build.yml
+
+  # Bumps the version and pushes the release commit. Re-running a failed `publish` job does not repeat this.
+  prepare:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sha: ${{ steps.push.outputs.sha }}
+    env:
+      BUMP: ${{ inputs.bump }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -58,12 +77,29 @@ jobs:
       - name: Bump version and update changelog
         id: version
         run: |
+          case "$BUMP" in
+            patch|minor|major) ;;
+            *) echo "::error::Invalid bump: $BUMP"; exit 1 ;;
+          esac
           npm version "$BUMP" --no-git-tag-version
           VERSION=$(node -p "require('./package.json').version")
+          if git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${VERSION}" > /dev/null; then
+            echo "::error::Tag ${VERSION} already exists"
+            exit 1
+          fi
           node .github/scripts/update-changelog.mjs "$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Create app token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Commit and push to main
+        id: push
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
@@ -74,31 +110,42 @@ jobs:
           git config user.email "${USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
           git add package.json CHANGELOG.md
           git commit -m "chore(release): bump version to ${VERSION} and update changelog"
-          git push origin HEAD:main
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Create tag and GitHub release
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          gh release create "$VERSION" --target "$(git rev-parse HEAD)" --title "$VERSION" --generate-notes --latest
-
-  deploy:
-    needs: release
+  # Creates the tag and the GitHub release. Safe to re-run: an existing release is kept.
+  publish:
+    needs: prepare
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      SHA: ${{ needs.prepare.outputs.sha }}
 
     steps:
-      - name: Checkout release tag
+      - name: Create tag and GitHub release
+        run: |
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release $VERSION already exists"
+          else
+            gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$VERSION" --generate-notes --latest
+          fi
+
+  # The build job runs dependency code, so it has no deploy permissions.
+  build:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout release commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release.outputs.version }}
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
 
       - name: Setup PNPM
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -107,7 +154,6 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: 'pnpm'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -120,6 +166,18 @@ jobs:
         with:
           path: dist
 
+  deploy:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

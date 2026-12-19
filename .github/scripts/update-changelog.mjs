@@ -1,12 +1,14 @@
 // Renames the "# Unreleased" heading in CHANGELOG.md to the given version.
 // Usage: node .github/scripts/update-changelog.mjs <version> [changelog-path]
+//        node .github/scripts/update-changelog.mjs --check [changelog-path]   (only validates, writes nothing)
 // Fails if the section is missing or empty, so a release never ships without notes.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const [version, file = 'CHANGELOG.md'] = process.argv.slice(2);
+const [arg, file = 'CHANGELOG.md'] = process.argv.slice(2);
+const checkOnly = arg === '--check';
 
-if (!version || !/^\d+\.\d+\.\d+$/.test(version)) {
-  console.error('Usage: update-changelog.mjs <major.minor.patch> [changelog-path]');
+if (!checkOnly && !/^\d+\.\d+\.\d+$/.test(arg ?? '')) {
+  console.error('Usage: update-changelog.mjs <major.minor.patch>|--check [changelog-path]');
   process.exit(2);
 }
 
@@ -27,6 +29,10 @@ if (section.trim() === '') {
   process.exit(1);
 }
 
-// Only the heading line is replaced, so the file's line endings stay untouched.
-writeFileSync(file, text.slice(0, heading.index) + `# ${version}` + text.slice(heading.index + heading[0].length));
-console.log(`Renamed "# Unreleased" to "# ${version}" in ${file}`);
+if (checkOnly) {
+  console.log(`"# Unreleased" in ${file} has changes to release`);
+} else {
+  // Only the heading line is replaced, so the file's line endings stay untouched.
+  writeFileSync(file, text.slice(0, heading.index) + `# ${arg}` + text.slice(heading.index + heading[0].length));
+  console.log(`Renamed "# Unreleased" to "# ${arg}" in ${file}`);
+}

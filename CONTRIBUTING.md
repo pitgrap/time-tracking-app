@@ -53,9 +53,18 @@ app. The version shown in the app footer links to the release with that tag.
 
 Do not bump the version by hand.
 
+If a run fails, the jobs show where: before `prepare` nothing has changed, so just fix the cause and run again. If `publish`
+or the deploy fails after `prepare` succeeded (the release commit is already on `main`), use "Re-run failed jobs"; do not
+start a new release. `publish` skips an existing release, and the app is built from the release commit.
+
 ### One-time setup
 
-`main` is protected (PR and the `build` check are required), so the workflow pushes with a token of the GitHub App
-`pitgrap-release-bot` (permission `Contents: read & write`), which is a bypass actor in the ruleset of `main`. It needs the
-repository variable `RELEASE_APP_ID` and the secret `RELEASE_APP_PRIVATE_KEY`. GitHub Pages must use the source
-"GitHub Actions" (Settings → Pages).
+- `main` is protected (PR and the `build` check are required), so the workflow pushes with a token of the GitHub App
+  `pitgrap-release-bot` (permission `Contents: read & write`), which is a bypass actor in the ruleset of `main`.
+- The App credentials (variable `RELEASE_APP_ID`, secret `RELEASE_APP_PRIVATE_KEY`) live in the environment `release`
+  (Settings → Environments), which only allows deployments from `main`. Don't store them as repository secrets, because
+  every branch workflow could read those.
+- GitHub Pages must use the source "GitHub Actions" (Settings → Pages). Switch it right before the first release, because
+  the old `gh-pages` branch is no longer served after that and the new site only exists after a release.
+- A tag ruleset (`*`, restrict creation/update/deletion, bypass for the App and admins) keeps release tags from being
+  moved.
