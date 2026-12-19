@@ -32,5 +32,5 @@ Run `pnpm build`, `pnpm test` and `pnpm lint` before finishing a change; CI runs
 
 - All user-facing text goes through i18n, with keys in both `src/i18n/en.json` and `src/i18n/de.json`.
 - Add a `CHANGELOG.md` entry under `# Unreleased` for every user-facing change or dependency update.
-- Don't bump `version` in `package.json` except in a dedicated release commit.
+- Don't bump `version` in `package.json` or rename `# Unreleased` in `CHANGELOG.md`; the manual `Release` workflow does that.
 - Dependency overrides belong in `pnpm-workspace.yaml`, not in `package.json`.

@@ -1,5 +1,10 @@
 # Changelog
 
+# Unreleased
+
+- Improved: releases are now created by a manual GitHub Actions workflow (version bump, changelog, tag, GitHub release); the app is deployed to GitHub Pages only by a release (or by the manual `Deploy` workflow for an existing release), using the official Pages actions
+- Removed: `gh-pages` dev dependency and the `deploy` script
+
 # 0.15.0
 
 - Added: `CONTRIBUTING.md` and `AGENTS.md`, refreshed `README.md` and Copilot instructions
